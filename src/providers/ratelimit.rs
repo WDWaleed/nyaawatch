@@ -5,6 +5,7 @@ use std::time::Duration;
 use crate::clock::{Clock, FakeClock};
 use crate::deadline::Deadline;
 use crate::error::{Error, Result};
+use crate::http::HttpResponse;
 
 /// Waiting is injected so that tests never really sleep.
 pub trait Sleeper: Send + Sync {
@@ -106,6 +107,45 @@ impl Pacer {
     }
 }
 
+/// Used when a `429` carries no usable `Retry-After`.
+pub const DEFAULT_RETRY_AFTER: Duration = Duration::from_secs(60);
+
+/// The `Retry-After` of a response in seconds, or a minute when it is missing or not a number.
+pub fn retry_after(response: &HttpResponse) -> Duration {
+    response
+        .header("retry-after")
+        .and_then(|v| v.trim().parse::<u64>().ok())
+        .map(Duration::from_secs)
+        .unwrap_or(DEFAULT_RETRY_AFTER)
+}
+
+/// Sends one request through the pacer and returns the first answer that is not a `429`.
+/// A `429` whose `Retry-After` fits in what remains of the deadline is slept and retried once;
+/// otherwise (or on a second `429`) it is returned as `RateLimited` without sleeping.
+/// `observe` sees every response, including the `429`.
+pub fn paced_send(
+    pacer: &Pacer,
+    sleeper: &dyn Sleeper,
+    deadline: &Deadline,
+    mut send: impl FnMut() -> Result<HttpResponse>,
+    mut observe: impl FnMut(&HttpResponse),
+) -> Result<HttpResponse> {
+    let mut waited_once = false;
+    loop {
+        pacer.acquire(deadline)?;
+        let response = send()?;
+        observe(&response);
+        if response.status != 429 {
+            return Ok(response);
+        }
+        let wait = retry_after(&response);
+        if waited_once || wait > deadline.remaining() {
+            return Err(Error::RateLimited { retry_after: wait });
+        }
+        sleeper.sleep(wait);
+        waited_once = true;
+    }
+}
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -217,5 +257,85 @@ mod tests {
         sleeper.sleep(Duration::from_millis(500));
         assert_eq!(sleeper.total(), Duration::from_millis(2_500));
         assert_eq!(clock.now_millis(), 2_500);
+    }
+
+    fn response(status: u16, headers: &[(&str, &str)]) -> HttpResponse {
+        HttpResponse {
+            status,
+            headers: headers
+                .iter()
+                .map(|(k, v)| (k.to_string(), v.to_string()))
+                .collect(),
+            body: String::new(),
+        }
+    }
+
+    #[test]
+    fn retry_after_is_read_as_seconds_with_a_minute_as_the_fallback() {
+        assert_eq!(
+            retry_after(&response(429, &[("retry-after", "30")])),
+            Duration::from_secs(30)
+        );
+        assert_eq!(
+            retry_after(&response(429, &[("retry-after", " 7 ")])),
+            Duration::from_secs(7)
+        );
+        assert_eq!(retry_after(&response(429, &[])), DEFAULT_RETRY_AFTER);
+        assert_eq!(
+            retry_after(&response(
+                429,
+                &[("retry-after", "Wed, 21 Oct 2026 07:28:00 GMT")]
+            )),
+            DEFAULT_RETRY_AFTER
+        );
+    }
+
+    #[test]
+    fn paced_send_retries_a_429_once_after_sleeping_and_sees_every_response() {
+        let rig = rig(2_000);
+        let d = deadline(&rig, 600);
+        let mut answers = vec![response(429, &[("retry-after", "5")]), response(200, &[])];
+        let mut seen = Vec::new();
+        let sleeper: &dyn Sleeper = rig.sleeper.as_ref();
+        let result = paced_send(
+            &rig.pacer,
+            sleeper,
+            &d,
+            || Ok(answers.remove(0)),
+            |r| seen.push(r.status),
+        )
+        .unwrap();
+        assert_eq!(result.status, 200);
+        assert_eq!(seen, vec![429, 200]);
+        assert_eq!(rig.sleeper.slept(), vec![Duration::from_secs(5)]);
+    }
+
+    #[test]
+    fn paced_send_gives_up_on_a_second_429_or_a_wait_that_does_not_fit() {
+        let rig = rig(2_000);
+        let sleeper: &dyn Sleeper = rig.sleeper.as_ref();
+        let err = paced_send(
+            &rig.pacer,
+            sleeper,
+            &deadline(&rig, 600),
+            || Ok(response(429, &[("retry-after", "5")])),
+            |_| {},
+        )
+        .unwrap_err();
+        assert_eq!(err.retry_after(), Some(Duration::from_secs(5)));
+        assert_eq!(rig.sleeper.slept(), vec![Duration::from_secs(5)]);
+
+        let rig2 = self::rig(2_000);
+        let sleeper2: &dyn Sleeper = rig2.sleeper.as_ref();
+        let err = paced_send(
+            &rig2.pacer,
+            sleeper2,
+            &deadline(&rig2, 10),
+            || Ok(response(429, &[("retry-after", "300")])),
+            |_| {},
+        )
+        .unwrap_err();
+        assert_eq!(err.retry_after(), Some(Duration::from_secs(300)));
+        assert!(rig2.sleeper.slept().is_empty());
     }
 }

@@ -5,7 +5,7 @@ use std::time::Duration;
 use serde::Deserialize;
 use serde_json::{Value, json};
 
-use super::ratelimit::{Pacer, Sleeper, ThreadSleeper};
+use super::ratelimit::{Pacer, Sleeper, ThreadSleeper, paced_send};
 use super::{MediaHit, MediaStatus, ScheduleProvider, ShowSchedule, ShowTitles};
 use crate::clock::Clock;
 use crate::deadline::Deadline;
@@ -16,7 +16,6 @@ pub const ENDPOINT: &str = "https://graphql.anilist.co";
 
 /// D6: work to 30 requests a minute, and slower if the service advertises less.
 const MIN_SPACING: Duration = Duration::from_millis(2_000);
-const DEFAULT_RETRY_AFTER: Duration = Duration::from_secs(60);
 /// 10 pages of 50 are 500 episodes; more than that is not read in one refresh.
 const MAX_SCHEDULE_PAGES: u32 = 10;
 /// Episodes that air together can be this many (a batch drop of two cours).
@@ -141,34 +140,27 @@ impl AniListClient {
     /// Sends one query and returns its `data`. A GraphQL `404` becomes `Error::NotFound`.
     fn request(&self, query: &str, variables: Value, deadline: &Deadline) -> Result<Value> {
         let body = json!({ "query": query, "variables": variables }).to_string();
-        let mut waited_once = false;
-        loop {
-            self.pacer.acquire(deadline)?;
-            let response = self.http.post_json(
-                &self.endpoint,
-                &[("Accept", "application/json")],
-                &body,
-                deadline,
-            )?;
-            self.learn_limit(&response);
-
-            if response.status == 429 {
-                let retry_after = retry_after(&response);
-                if waited_once || retry_after > deadline.remaining() {
-                    return Err(Error::RateLimited { retry_after });
-                }
-                self.sleeper.sleep(retry_after);
-                waited_once = true;
-                continue;
-            }
-            if response.status >= 500 {
-                return Err(Error::network(
-                    format!("AniList answered HTTP {}", response.status),
-                    true,
-                ));
-            }
-            return parse_reply(&response);
+        let response = paced_send(
+            &self.pacer,
+            self.sleeper.as_ref(),
+            deadline,
+            || {
+                self.http.post_json(
+                    &self.endpoint,
+                    &[("Accept", "application/json")],
+                    &body,
+                    deadline,
+                )
+            },
+            |response| self.learn_limit(response),
+        )?;
+        if response.status >= 500 {
+            return Err(Error::network(
+                format!("AniList answered HTTP {}", response.status),
+                true,
+            ));
         }
+        parse_reply(&response)
     }
 
     fn learn_limit(&self, response: &HttpResponse) {
@@ -313,14 +305,6 @@ impl ScheduleProvider for AniListClient {
             })
             .collect())
     }
-}
-
-fn retry_after(response: &HttpResponse) -> Duration {
-    response
-        .header("retry-after")
-        .and_then(|v| v.trim().parse::<u64>().ok())
-        .map(Duration::from_secs)
-        .unwrap_or(DEFAULT_RETRY_AFTER)
 }
 
 fn from_data<T: for<'de> Deserialize<'de>>(data: Value) -> Result<T> {

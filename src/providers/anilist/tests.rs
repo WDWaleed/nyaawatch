@@ -16,8 +16,13 @@ fn fixture(name: &str) -> String {
     .unwrap()
 }
 
-/// The mock server is leaked so that a closure run by the sleeper can replace a mock.
-fn server() -> &'static MockServer {
+/// Servers come from httpmock's pool of 25 and go back when dropped, so they must not be leaked,
+/// except in the one test whose sleeper closure needs a 'static server.
+fn server() -> MockServer {
+    MockServer::start()
+}
+
+fn leaked_server() -> &'static MockServer {
     Box::leak(Box::new(MockServer::start()))
 }
 
@@ -90,7 +95,8 @@ fn schedule_mock<'a>(server: &'a MockServer, page: u32, name: &str) -> Mock<'a> 
 
 #[test]
 fn a_lookup_by_mal_id_returns_titles_status_and_the_whole_schedule() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let media = media_mock(server, "anilist_media_kusuriya3.json", 200);
     let schedule = schedule_mock(server, 1, "anilist_schedule_kusuriya3.json");
     let rig = rig(server);
@@ -126,7 +132,8 @@ fn a_lookup_by_mal_id_returns_titles_status_and_the_whole_schedule() {
 
 #[test]
 fn without_a_minimum_only_upcoming_episodes_are_returned() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_kusuriya3.json", 200);
     schedule_mock(server, 1, "anilist_schedule_kusuriya3.json");
     let rig = rig(server);
@@ -140,7 +147,8 @@ fn without_a_minimum_only_upcoming_episodes_are_returned() {
 
 #[test]
 fn a_lookup_by_anilist_id_sends_the_id_not_the_mal_id() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let by_id = server.mock(|when, then| {
         when.method(POST)
             .path("/")
@@ -163,7 +171,8 @@ fn a_lookup_by_anilist_id_sends_the_id_not_the_mal_id() {
 
 #[test]
 fn a_finished_show_returns_all_its_past_episodes_and_no_next_one() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_finished.json", 200);
     schedule_mock(server, 1, "anilist_schedule_finished.json");
     let rig = rig(server);
@@ -182,7 +191,8 @@ fn a_finished_show_returns_all_its_past_episodes_and_no_next_one() {
 
 #[test]
 fn a_show_without_a_schedule_costs_one_request_when_only_upcoming_is_wanted() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_no_schedule.json", 200);
     let schedule = schedule_mock(server, 1, "anilist_schedule_none.json");
     let rig = rig(server);
@@ -208,7 +218,8 @@ fn a_show_without_a_schedule_costs_one_request_when_only_upcoming_is_wanted() {
 
 #[test]
 fn an_unknown_show_is_none_not_an_error() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_not_found_404.json", 404);
     let rig = rig(server);
     let result = rig
@@ -220,7 +231,8 @@ fn an_unknown_show_is_none_not_an_error() {
 
 #[test]
 fn a_long_schedule_is_read_newest_first_across_pages_and_stops_at_the_minimum() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_onepiece.json", 200);
     let page1 = schedule_mock(server, 1, "anilist_schedule_onepiece_p1.json");
     let page2 = schedule_mock(server, 2, "anilist_schedule_onepiece_p2.json");
@@ -249,7 +261,8 @@ fn a_long_schedule_is_read_newest_first_across_pages_and_stops_at_the_minimum() 
 
 #[test]
 fn a_page_that_ends_far_below_the_minimum_needs_no_extra_page() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_onepiece.json", 200);
     let page1 = schedule_mock(server, 1, "anilist_schedule_onepiece_p1.json");
     let page2 = schedule_mock(server, 2, "anilist_schedule_onepiece_p2.json");
@@ -267,7 +280,8 @@ fn a_page_that_ends_far_below_the_minimum_needs_no_extra_page() {
 
 #[test]
 fn a_schedule_that_never_reaches_the_minimum_is_an_error_not_a_partial_result() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_onepiece.json", 200);
     let nodes: Vec<String> = (0..50)
         .map(|i| {
@@ -297,7 +311,7 @@ fn a_schedule_that_never_reaches_the_minimum_is_an_error_not_a_partial_result() 
 
 #[test]
 fn a_429_with_a_retry_after_that_fits_is_slept_and_retried_once() {
-    let server = server();
+    let server = leaked_server();
     let mut limited = server.mock(|when, then| {
         when.method(POST)
             .path("/")
@@ -332,7 +346,8 @@ fn a_429_with_a_retry_after_that_fits_is_slept_and_retried_once() {
 
 #[test]
 fn a_429_whose_retry_after_does_not_fit_is_returned_without_sleeping() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let limited = server.mock(|when, then| {
         when.method(POST).path("/");
         then.status(429)
@@ -351,7 +366,8 @@ fn a_429_whose_retry_after_does_not_fit_is_returned_without_sleeping() {
 
 #[test]
 fn a_second_429_is_returned_and_a_missing_retry_after_defaults_to_a_minute() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let limited = server.mock(|when, then| {
         when.method(POST).path("/");
         then.status(429)
@@ -369,7 +385,8 @@ fn a_second_429_is_returned_and_a_missing_retry_after_defaults_to_a_minute() {
 
 #[test]
 fn a_server_error_is_retryable_but_not_unreachable() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     server.mock(|when, then| {
         when.method(POST).path("/");
         then.status(503).body("maintenance");
@@ -385,7 +402,8 @@ fn a_server_error_is_retryable_but_not_unreachable() {
 
 #[test]
 fn malformed_json_and_graphql_errors_are_api_errors() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let mut junk = server.mock(|when, then| {
         when.method(POST)
             .path("/")
@@ -423,7 +441,8 @@ fn malformed_json_and_graphql_errors_are_api_errors() {
 
 #[test]
 fn a_reply_that_has_the_wrong_shape_is_an_api_error() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     server.mock(|when, then| {
         when.method(POST).path("/");
         then.status(200)
@@ -442,7 +461,8 @@ fn a_reply_that_has_the_wrong_shape_is_an_api_error() {
 
 #[test]
 fn requests_are_paced_to_thirty_a_minute_by_default() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_no_schedule.json", 200);
     let rig = rig(server);
     let d = deadline(&rig, 600);
@@ -457,7 +477,8 @@ fn requests_are_paced_to_thirty_a_minute_by_default() {
 
 #[test]
 fn the_advertised_limit_can_slow_the_pace_but_never_speed_it_up() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let mut slow = server.mock(|when, then| {
         when.method(POST).path("/");
         then.status(200)
@@ -486,7 +507,8 @@ fn the_advertised_limit_can_slow_the_pace_but_never_speed_it_up() {
 
 #[test]
 fn a_pacing_wait_that_does_not_fit_in_the_deadline_interrupts_without_a_request() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let media = media_mock(server, "anilist_media_no_schedule.json", 200);
     let rig = rig(server);
     let d = deadline(&rig, 1);
@@ -499,7 +521,8 @@ fn a_pacing_wait_that_does_not_fit_in_the_deadline_interrupts_without_a_request(
 
 #[test]
 fn an_expired_deadline_sends_nothing() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let media = media_mock(server, "anilist_media_no_schedule.json", 200);
     let rig = rig(server);
     let d = deadline(&rig, 5);
@@ -511,7 +534,8 @@ fn an_expired_deadline_sends_nothing() {
 
 #[test]
 fn a_title_search_returns_the_hits_in_order() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let search = server.mock(|when, then| {
         when.method(POST)
             .path("/")
@@ -539,7 +563,8 @@ fn a_title_search_returns_the_hits_in_order() {
 
 #[test]
 fn an_empty_search_sends_nothing() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let any = server.mock(|when, then| {
         when.method(POST).path("/");
         then.status(200).body("{}");
@@ -556,7 +581,8 @@ fn an_empty_search_sends_nothing() {
 
 #[test]
 fn the_user_agent_is_sent() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     let mock = server.mock(|when, then| {
         when.method(POST)
             .path("/")
@@ -595,7 +621,8 @@ fn page_mock<'a>(server: &'a MockServer, page: u32, body: String) -> Mock<'a> {
 
 #[test]
 fn a_premiere_tie_that_straddles_a_page_boundary_is_not_cut_in_half() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_finished.json", 200);
     // Episodes 1, 2 and 3 air together; the page boundary falls between 1 and 2.
     let mut first: Vec<(i32, i64)> = (4..=52).rev().map(|e| (e, 2_000 + i64::from(e))).collect();
@@ -619,7 +646,8 @@ fn a_premiere_tie_that_straddles_a_page_boundary_is_not_cut_in_half() {
 
 #[test]
 fn an_extra_page_is_read_only_when_a_page_ends_below_the_minimum() {
-    let server = server();
+    let owner = server();
+    let server = &owner;
     media_mock(server, "anilist_media_finished.json", 200);
     let mut nodes: Vec<(i32, i64)> = (3..=52).rev().map(|e| (e, 2_000 + i64::from(e))).collect();
     nodes.truncate(50);

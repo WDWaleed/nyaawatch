@@ -1,4 +1,5 @@
 pub mod anilist;
+pub mod mal_api;
 pub mod ratelimit;
 
 use crate::deadline::Deadline;
@@ -22,6 +23,15 @@ impl MediaStatus {
             "NOT_YET_RELEASED" => MediaStatus::NotYetReleased,
             "CANCELLED" => MediaStatus::Cancelled,
             "HIATUS" => MediaStatus::Hiatus,
+            other => MediaStatus::Other(other.to_string()),
+        }
+    }
+
+    pub fn from_mal(value: &str) -> MediaStatus {
+        match value {
+            "currently_airing" => MediaStatus::Releasing,
+            "finished_airing" => MediaStatus::Finished,
+            "not_yet_aired" => MediaStatus::NotYetReleased,
             other => MediaStatus::Other(other.to_string()),
         }
     }
@@ -68,6 +78,64 @@ pub struct ShowSchedule {
     pub next_airing: Option<(i32, i64)>,
     /// `(episode, airing_at)` in ascending order of episode.
     pub episodes: Vec<(i32, i64)>,
+}
+
+/// The status of an entry on a MyAnimeList list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ListStatus {
+    Watching,
+    Completed,
+    OnHold,
+    Dropped,
+    PlanToWatch,
+    Other(String),
+}
+
+impl ListStatus {
+    pub fn from_mal(value: &str) -> ListStatus {
+        match value {
+            "watching" => ListStatus::Watching,
+            "completed" => ListStatus::Completed,
+            "on_hold" => ListStatus::OnHold,
+            "dropped" => ListStatus::Dropped,
+            "plan_to_watch" => ListStatus::PlanToWatch,
+            other => ListStatus::Other(other.to_string()),
+        }
+    }
+}
+
+/// One anime on the user's list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListEntry {
+    pub mal_id: u32,
+    pub title: String,
+    pub title_english: Option<String>,
+    pub synonyms: Vec<String>,
+    pub list_status: ListStatus,
+    /// Episodes the user has watched.
+    pub watched: i32,
+    /// `None` when MAL does not know the count (it reports 0).
+    pub total: Option<i32>,
+    pub airing_status: MediaStatus,
+}
+
+/// The weekly broadcast MAL lists for a show, in Japanese time (D18).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Broadcast {
+    /// 1 = Monday .. 7 = Sunday
+    pub weekday: u8,
+    /// `HH:MM` in JST
+    pub time: String,
+}
+
+/// `statuses` are MAL list statuses (`watching`, `plan_to_watch`, ...); an empty slice reads the whole list.
+pub trait ListProvider {
+    fn fetch_list(
+        &self,
+        username: &str,
+        statuses: &[String],
+        deadline: &Deadline,
+    ) -> Result<Vec<ListEntry>>;
 }
 
 /// One result of a title search (manual adds).
@@ -145,6 +213,35 @@ mod tests {
         assert_eq!(
             MediaStatus::from_anilist("NEW"),
             MediaStatus::Other("NEW".into())
+        );
+        assert_eq!(
+            MediaStatus::from_mal("currently_airing"),
+            MediaStatus::Releasing
+        );
+        assert_eq!(
+            MediaStatus::from_mal("finished_airing"),
+            MediaStatus::Finished
+        );
+        assert_eq!(
+            MediaStatus::from_mal("not_yet_aired"),
+            MediaStatus::NotYetReleased
+        );
+        assert_eq!(MediaStatus::from_mal("x"), MediaStatus::Other("x".into()));
+    }
+
+    #[test]
+    fn list_statuses_map_and_keep_unknown_values() {
+        assert_eq!(ListStatus::from_mal("watching"), ListStatus::Watching);
+        assert_eq!(ListStatus::from_mal("completed"), ListStatus::Completed);
+        assert_eq!(ListStatus::from_mal("on_hold"), ListStatus::OnHold);
+        assert_eq!(ListStatus::from_mal("dropped"), ListStatus::Dropped);
+        assert_eq!(
+            ListStatus::from_mal("plan_to_watch"),
+            ListStatus::PlanToWatch
+        );
+        assert_eq!(
+            ListStatus::from_mal("rewatching"),
+            ListStatus::Other("rewatching".into())
         );
     }
 }
