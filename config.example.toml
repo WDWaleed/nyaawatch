@@ -1,1 +1,57 @@
-# Placeholder. M1.1 fills this in from Appendix D of implementation.md (placeholders only, no secrets).
+# nyaawatch configuration. Copy to config.toml in the folder printed by `nyaawatch config path`.
+# Placeholders only: never put a secret in a file you share. Unknown keys are an error, so typos show up.
+
+[general]
+user_agent = "nyaawatch/0.1 (personal use)"
+delay_minutes = 20
+retry_interval_minutes = 15
+search_window_hours = 12
+schedule_refresh_hours = 24
+tick_budget_seconds = 240            # shared time budget of one tick (D31)
+
+[download]
+root = "D:\\Anime"
+category = "anime"
+
+[release]
+groups = ["SubsPlease", "Erai-raws"]
+resolution = "1080p"
+exclude_terms = []
+trusted_only = false
+require_dual_audio = false           # require a Dual Audio tag in the release title (D30)
+require_multi_subs = false           # require a Multi Subs tag in the release title (D30)
+
+[nyaa]
+base_url = "https://nyaa.si"
+category = "1_2"
+
+[qbittorrent]
+client = "qbittorrent"            # or "default-app"
+url = "http://127.0.0.1:8080"
+username = "admin"
+password = ""                     # prefer password_env, or localhost bypass in qBittorrent's Web UI settings
+password_env = "NYAAWATCH_QBIT_PASSWORD"
+exe_path = "C:\\Program Files\\qBittorrent\\qbittorrent.exe"
+launch_if_needed = true           # start qBittorrent when a release is ready to hand off and it is not running (D12)
+resume_pending = true             # relaunch qBittorrent to resume unfinished downloads
+resume_cooldown_hours = 6
+
+[mal]
+username = "your_mal_username"
+client_id = ""                    # an identifier, not a secret; or leave empty and use client_id_env
+client_id_env = "NYAAWATCH_MAL_CLIENT_ID"
+statuses = ["watching", "plan_to_watch"]
+
+[notify]
+toast = true
+
+[notify.ntfy]
+enabled = false
+server = "https://ntfy.sh"
+topic = ""
+
+[update]
+enabled = true
+check_interval_hours = 24
+# repo = "owner/name"                 # optional override; the default is the repository URL in Cargo.toml (A12)
+api_base = "https://api.github.com"   # overridden only in tests

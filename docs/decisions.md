@@ -6,7 +6,7 @@ This log records the fixed decisions of the plan and every deviation from them (
 
 - `rustc 1.99.1 (58cf8f9c3 2026-10-13)`, `cargo 1.99.1`, host `x86_64-pc-windows-msvc`, pinned in `rust-toolchain.toml`.
 - Edition 2024 (the pinned toolchain supports it, D1).
-- Crates resolved so far: `clap 4.6.10` (derive), dev: `assert_cmd 2.2.2`.
+- Crates resolved so far: `clap 4.6.10` (derive), `serde 1.0.230` (derive), `toml 1.2.3`, `directories 6.0.0`, `thiserror 2.0.21`; dev: `assert_cmd 2.2.2`, `tempfile 3.27.0`.
 
 ## Fixed decisions
 
@@ -60,3 +60,7 @@ This log records the fixed decisions of the plan and every deviation from them (
 - 2027-01-31, D22 explained to the owner (thin `ureq` qBittorrent client and `quick-xml` instead of `qbit-rs` and `feed-rs`); no change requested.
 - 2027-01-31, defaults chosen by the owner for the config, not changes to a fixed decision: release groups Judas then ToonsHub at 1080p, neither dual audio nor multi subs required, search delay 5 minutes (D7's default of 20 is only the default), qBittorrent relaunch after a reboot on, default list statuses Watching and Plan to Watch. Personal values (username, folders) are kept in the git-ignored `scratch/inputs.toml`.
 - 2027-01-31, qBittorrent is not installed yet; the Web UI settings and the path are collected before M4.3.
+
+## Design notes
+
+- 2027-01-31, M1.1: every config struct rejects unknown keys (`deny_unknown_fields`), so a typo in the hand-edited file is an error rather than a silently ignored setting. The variable named by `password_env` or `client_id_env` wins over the same value written in the file. Numeric limits are validated with field-path messages (for example the retry interval must be at least 2 minutes because D7 subtracts a 60 s tolerance, and the tick budget must stay below the 300 s watchdog). A value that cannot be parsed at all (for example a negative delay) is reported by the TOML parser, which names the key and shows the line.
