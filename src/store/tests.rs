@@ -681,3 +681,166 @@ fn a_corrupt_stored_value_is_an_error_not_a_panic() {
         .unwrap();
     assert!(s.get_show(id).is_err());
 }
+
+// ---- schedule refresh bookkeeping (D8) ----
+
+const DAY_SECS: i64 = 86_400;
+
+fn show_with(store: &Store, refreshed: Option<i64>, attempted: Option<i64>, failures: u32) -> i64 {
+    let mut show = Show::new("S");
+    show.schedule_refreshed_at = refreshed;
+    show.schedule_attempted_at = attempted;
+    show.schedule_failures = failures;
+    store.insert_show(&show).unwrap()
+}
+
+fn candidate_ids(store: &Store, now: i64) -> Vec<i64> {
+    store
+        .refresh_candidates(now, 100, 24)
+        .unwrap()
+        .iter()
+        .map(|s| s.id)
+        .collect()
+}
+
+#[test]
+fn only_enabled_stale_shows_are_candidates() {
+    let s = store();
+    let never = show_with(&s, None, None, 0);
+    let fresh = show_with(&s, Some(1_000_000), Some(1_000_000), 0);
+    let stale = show_with(
+        &s,
+        Some(1_000_000 - DAY_SECS),
+        Some(1_000_000 - DAY_SECS),
+        0,
+    );
+    let off = show_with(&s, None, None, 0);
+    let gone = show_with(&s, None, None, 0);
+    s.set_enabled(off, false).unwrap();
+    let mut archived = s.get_show(gone).unwrap().unwrap();
+    archived.archived = true;
+    s.update_show(&archived).unwrap();
+
+    assert_eq!(candidate_ids(&s, 1_000_000), vec![never, stale]);
+    assert!(!candidate_ids(&s, 1_000_000).contains(&fresh));
+    assert!(candidate_ids(&s, 1_000_000 + DAY_SECS - 1).contains(&never));
+    assert!(!candidate_ids(&s, 1_000_000 + DAY_SECS - 1).contains(&fresh));
+    assert!(
+        candidate_ids(&s, 1_000_000 + DAY_SECS).contains(&fresh),
+        "stale at exactly 24 hours"
+    );
+}
+
+#[test]
+fn the_failure_backoff_grows_from_an_hour_and_is_capped_at_the_refresh_interval() {
+    let s = store();
+    let attempted = 5_000_000;
+    // failures -> seconds to wait after the last attempt, with a 24 h refresh interval
+    let expected = [
+        (1, 3_600),
+        (2, 7_200),
+        (3, 14_400),
+        (4, 28_800),
+        (5, 57_600),
+        (6, DAY_SECS),
+        (7, DAY_SECS),
+        (30, DAY_SECS),
+    ];
+    for (failures, wait) in expected {
+        let id = show_with(&s, None, Some(attempted), failures);
+        let at = |now: i64| candidate_ids(&s, now).contains(&id);
+        assert!(
+            !at(attempted + wait - 1),
+            "{failures} failures: still waiting"
+        );
+        assert!(
+            at(attempted + wait),
+            "{failures} failures: eligible after {wait} s"
+        );
+    }
+}
+
+#[test]
+fn no_wait_applies_while_there_are_no_failures() {
+    let s = store();
+    let id = show_with(&s, None, Some(5_000_000), 0);
+    assert!(candidate_ids(&s, 5_000_000).contains(&id));
+}
+
+#[test]
+fn the_backoff_cap_follows_the_configured_refresh_interval() {
+    let s = store();
+    let id = show_with(&s, None, Some(1_000), 10);
+    let eligible = |now: i64, hours: u32| {
+        s.refresh_candidates(now, 10, hours)
+            .unwrap()
+            .iter()
+            .any(|show| show.id == id)
+    };
+    assert!(!eligible(1_000 + 6 * 3600 - 1, 6));
+    assert!(eligible(1_000 + 6 * 3600, 6));
+}
+
+#[test]
+fn candidates_are_ordered_by_last_attempt_and_limited() {
+    let s = store();
+    let recent = show_with(&s, None, Some(900), 0);
+    let never_a = show_with(&s, None, None, 0);
+    let oldest = show_with(&s, None, Some(100), 0);
+    let never_b = show_with(&s, None, None, 0);
+    let tie_a = show_with(&s, None, Some(500), 0);
+    let tie_b = show_with(&s, None, Some(500), 0);
+    let all = s.refresh_candidates(10_000_000, 100, 24).unwrap();
+    let ids: Vec<i64> = all.iter().map(|x| x.id).collect();
+    assert_eq!(ids, vec![never_a, never_b, oldest, tie_a, tie_b, recent]);
+    let limited = s.refresh_candidates(10_000_000, 3, 24).unwrap();
+    assert_eq!(
+        limited.iter().map(|x| x.id).collect::<Vec<_>>(),
+        vec![never_a, never_b, oldest]
+    );
+}
+
+#[test]
+fn refresh_outcomes_update_only_the_fields_they_should() {
+    let s = store();
+    let id = show_with(&s, Some(10), Some(10), 2);
+    s.record_refresh_outcome(id, 500, RefreshOutcome::Interrupted)
+        .unwrap();
+    let a = s.get_show(id).unwrap().unwrap();
+    assert_eq!(
+        (
+            a.schedule_refreshed_at,
+            a.schedule_attempted_at,
+            a.schedule_failures
+        ),
+        (Some(10), Some(500), 2)
+    );
+
+    s.record_refresh_outcome(id, 600, RefreshOutcome::Failure)
+        .unwrap();
+    let b = s.get_show(id).unwrap().unwrap();
+    assert_eq!(
+        (
+            b.schedule_refreshed_at,
+            b.schedule_attempted_at,
+            b.schedule_failures
+        ),
+        (Some(10), Some(600), 3)
+    );
+
+    s.record_refresh_outcome(id, 700, RefreshOutcome::Success)
+        .unwrap();
+    let c = s.get_show(id).unwrap().unwrap();
+    assert_eq!(
+        (
+            c.schedule_refreshed_at,
+            c.schedule_attempted_at,
+            c.schedule_failures
+        ),
+        (Some(700), Some(700), 0)
+    );
+    assert!(matches!(
+        s.record_refresh_outcome(999, 1, RefreshOutcome::Success),
+        Err(StoreError::NotFound(_))
+    ));
+}

@@ -575,6 +575,59 @@ impl Store {
         Ok(report)
     }
 
+    // ---- schedule refresh bookkeeping (D8) ----
+
+    /// Shows whose schedule is due for a refresh: enabled, not archived, stale (never refreshed, or
+    /// refreshed `refresh_hours` ago or more) and past their failure backoff (1 h doubling per
+    /// consecutive failure, capped at `refresh_hours`; none while there are no failures). Ordered
+    /// by the last attempt, oldest first and never-attempted first, then by id, so that every
+    /// eligible show gets a turn and a failing show moves to the back.
+    pub fn refresh_candidates(
+        &self,
+        now: i64,
+        limit: u32,
+        refresh_hours: u32,
+    ) -> Result<Vec<Show>> {
+        let refresh_secs = i64::from(refresh_hours) * 3600;
+        let sql = format!(
+            "SELECT {SHOW_COLUMNS} FROM shows \
+             WHERE enabled = 1 AND archived = 0 \
+               AND (schedule_refreshed_at IS NULL OR schedule_refreshed_at + ?2 <= ?1) \
+               AND (schedule_failures = 0 OR schedule_attempted_at IS NULL \
+                    OR schedule_attempted_at + MIN(3600 * (1 << MIN(schedule_failures - 1, 20)), ?2) <= ?1) \
+             ORDER BY schedule_attempted_at IS NOT NULL, schedule_attempted_at, id \
+             LIMIT ?3"
+        );
+        let mut stmt = self.conn.prepare(&sql)?;
+        let rows = stmt.query_map(params![now, refresh_secs, limit], show_from_row)?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
+    pub fn record_refresh_outcome(
+        &self,
+        show_id: i64,
+        now: i64,
+        outcome: RefreshOutcome,
+    ) -> Result<()> {
+        let sql = match outcome {
+            RefreshOutcome::Success => {
+                "UPDATE shows SET schedule_refreshed_at = ?2, schedule_attempted_at = ?2, \
+                 schedule_failures = 0 WHERE id = ?1"
+            }
+            RefreshOutcome::Failure => {
+                "UPDATE shows SET schedule_attempted_at = ?2, \
+                 schedule_failures = schedule_failures + 1 WHERE id = ?1"
+            }
+            RefreshOutcome::Interrupted => {
+                "UPDATE shows SET schedule_attempted_at = ?2 WHERE id = ?1"
+            }
+        };
+        let changed = self.conn.execute(sql, params![show_id, now])?;
+        if changed == 0 {
+            return Err(StoreError::NotFound(format!("show {show_id}")));
+        }
+        Ok(())
+    }
     // ---- meta ----
 
     pub fn meta_get(&self, key: &str) -> Result<Option<String>> {

@@ -237,6 +237,17 @@ pub struct UpsertReport {
     pub deleted: u32,
 }
 
+/// How one schedule refresh of one show ended (D8).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefreshOutcome {
+    /// Complete and committed: schedule_refreshed_at is stamped and the failure count resets.
+    Success,
+    /// An error: only the attempt time changes and the failure count grows.
+    Failure,
+    /// The deadline ran out: only the attempt time changes.
+    Interrupted,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Removal {
     Deleted,
