@@ -51,4 +51,12 @@ This log records the fixed decisions of the plan and every deviation from them (
 
 ## Deviations
 
-None yet.
+- 2027-01-31, plan file: `implementation_rust(2).md` is renamed to `implementation.md` and, by the owner's decision, is git-ignored (local only). The tracker is therefore ticked as a local edit and the changelog commit contains only `CHANGELOG.md`. Reason: the owner wants the plan kept out of the public repository; the plan text (sections 0, 4, 5, 8.0) was updated to match.
+- 2027-01-31, toolchain: Visual Studio Build Tools 2026 (18.11) with the C++ workload provides the linker; the plan assumed the MSVC tools were installed and they were not, so the owner installed them. No decision changed.
+- 2027-01-31, M0.1: `cargo init` needs an explicit `--name nyaawatch` because the folder name starts with a digit. No decision changed.
+
+## Inputs (M0.2)
+
+- 2027-01-31, D22 explained to the owner (thin `ureq` qBittorrent client and `quick-xml` instead of `qbit-rs` and `feed-rs`); no change requested.
+- 2027-01-31, defaults chosen by the owner for the config, not changes to a fixed decision: release groups Judas then ToonsHub at 1080p, neither dual audio nor multi subs required, search delay 5 minutes (D7's default of 20 is only the default), qBittorrent relaunch after a reboot on, default list statuses Watching and Plan to Watch. Personal values (username, folders) are kept in the git-ignored `scratch/inputs.toml`.
+- 2027-01-31, qBittorrent is not installed yet; the Web UI settings and the path are collected before M4.3.
