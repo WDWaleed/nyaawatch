@@ -1,5 +1,6 @@
 pub mod client;
 pub mod feed;
+pub mod matcher;
 pub mod query;
 
 use crate::deadline::Deadline;
