@@ -13,3 +13,6 @@ All notable changes to this project are recorded in this file. The format follow
 - MyAnimeList list reader (official API, a Client ID is enough for a public list), with friendly errors and polite request pacing.
 - AniList schedule lookup and title search, paced to AniList's limit and respectful of rate-limit replies.
 - Automatic episode schedule: due times with a per-show delay, a bounded and fair refresh of stale schedules, and manual weekly schedules that follow clock changes.
+- Nyaa search: one request per episode for all of a show's titles, with group, resolution and audio or subtitle terms.
+- Release title parsing: group, show name, season, episode, version, resolution, batches and dual-audio or multi-subs tags.
+- Preference-based release selection: right show, season and episode, your groups in order, resolution, excluded terms, and an uncertain result instead of a risky guess.
