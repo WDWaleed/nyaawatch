@@ -4,6 +4,9 @@ use std::process::ExitCode;
 
 use clap::{Parser, Subcommand};
 
+use tracing_subscriber::filter::LevelFilter;
+
+use crate::logging;
 use crate::paths::{Paths, process_env};
 
 /// Anime release watcher and auto-downloader.
@@ -38,6 +41,13 @@ pub fn run() -> ExitCode {
         Err(e) => {
             eprintln!("error: {e}");
             return ExitCode::FAILURE;
+        }
+    };
+    let _log = match logging::init(&paths.log_dir(), Some(LevelFilter::WARN)) {
+        Ok(guard) => Some(guard),
+        Err(e) => {
+            eprintln!("warning: {e}");
+            None
         }
     };
     match cli.command {

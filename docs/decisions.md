@@ -6,7 +6,7 @@ This log records the fixed decisions of the plan and every deviation from them (
 
 - `rustc 1.99.1 (58cf8f9c3 2026-10-13)`, `cargo 1.99.1`, host `x86_64-pc-windows-msvc`, pinned in `rust-toolchain.toml`.
 - Edition 2024 (the pinned toolchain supports it, D1).
-- Crates resolved so far: `clap 4.6.10` (derive), `serde 1.0.230` (derive), `toml 1.2.3`, `directories 6.0.0`, `thiserror 2.0.21`, `rusqlite 0.44.0` (bundled), `serde_json 1.0.157`; dev: `assert_cmd 2.2.2`, `tempfile 3.27.0`.
+- Crates resolved so far: `clap 4.6.10` (derive), `serde 1.0.230` (derive), `toml 1.2.3`, `directories 6.0.0`, `thiserror 2.0.21`, `rusqlite 0.44.0` (bundled), `serde_json 1.0.157`, `tracing 0.1.45`, `tracing-appender 0.2.6`, `tracing-subscriber 0.3.24` (env-filter); dev: `assert_cmd 2.2.2`, `tempfile 3.27.0`.
 
 ## Fixed decisions
 
@@ -60,8 +60,10 @@ This log records the fixed decisions of the plan and every deviation from them (
 - 2027-01-31, D22 explained to the owner (thin `ureq` qBittorrent client and `quick-xml` instead of `qbit-rs` and `feed-rs`); no change requested.
 - 2027-01-31, defaults chosen by the owner for the config, not changes to a fixed decision: release groups Judas then ToonsHub at 1080p, neither dual audio nor multi subs required, search delay 5 minutes (D7's default of 20 is only the default), qBittorrent relaunch after a reboot on, default list statuses Watching and Plan to Watch. Personal values (username, folders) are kept in the git-ignored `scratch/inputs.toml`.
 - 2027-01-31, qBittorrent is not installed yet; the Web UI settings and the path are collected before M4.3.
+- 2027-01-31, M1.3: the instance lock uses the standard library's `File::try_lock` (stable since Rust 1.89, `LockFileEx` on Windows) instead of the `fd-lock` crate named in D3 and M1.3. Reason: no extra dependency, and the lock is an owned value that can be handed to a function, which `fd-lock`'s borrowing guard cannot do without a self-referential struct. The behaviour D28 relies on is the same: a second handle in the same process counts as another holder.
 
 ## Design notes
 
 - 2027-01-31, M1.1: every config struct rejects unknown keys (`deny_unknown_fields`), so a typo in the hand-edited file is an error rather than a silently ignored setting. The variable named by `password_env` or `client_id_env` wins over the same value written in the file. Numeric limits are validated with field-path messages (for example the retry interval must be at least 2 minutes because D7 subtracts a 60 s tolerance, and the tick budget must stay below the 300 s watchdog). A value that cannot be parsed at all (for example a negative delay) is reported by the TOML parser, which names the key and shows the line.
 - 2027-01-31, M1.2: `shows.save_subdir` is a plain string (empty until the folder name of D33 is built), and `shows` also stores `first_episode` (D20) and `query_title` (D19 fallback); `episodes` also stores `pick_url`, `window_override_until` and `candidates` (Appendix A, D7, D32). Show ids are never reused (`AUTOINCREMENT`), because they appear in folder names. `MAL` and `AniList` ids are unique per show. An upsert leaves a `Pending` row with a stored pick completely alone.
+- 2027-01-31, M1.3: `Clock` counts whole seconds, so a `Deadline` has whole-second resolution and a fraction of a second rounds up. Logs go to a daily file `nyaawatch.<date>.log` in the data folder (14 kept); the level is `info` unless `NYAAWATCH_LOG` says otherwise, and the CLI adds a stderr layer at warning level.

@@ -14,10 +14,12 @@ pub fn run(action: ConfigAction, paths: &Paths) -> ExitCode {
         }
         ConfigAction::Check => match Config::load(&file) {
             Ok(_) => {
+                tracing::info!(path = %file.display(), "config check: valid");
                 println!("config valid: {}", file.display());
                 ExitCode::SUCCESS
             }
             Err(e) => {
+                tracing::warn!(path = %file.display(), error = %e, "config check: failed");
                 eprintln!("error: {e}");
                 ExitCode::FAILURE
             }

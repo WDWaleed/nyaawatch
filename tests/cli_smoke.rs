@@ -73,3 +73,49 @@ fn config_check_accepts_the_example_and_lists_every_problem_of_a_bad_file() {
     assert!(text.contains("general.delay_minutes"), "{text}");
     assert!(text.contains("release.groups[0]"), "{text}");
 }
+
+fn log_text(home: &std::path::Path) -> String {
+    let dir = home.join("data").join("logs");
+    std::fs::read_dir(dir)
+        .map(|entries| {
+            entries
+                .map(|e| std::fs::read_to_string(e.unwrap().path()).unwrap())
+                .collect::<Vec<_>>()
+                .join("\n")
+        })
+        .unwrap_or_default()
+}
+
+#[test]
+fn config_check_writes_a_line_to_the_log_file() {
+    let home = tempfile::tempdir().unwrap();
+    let dir = home.path().join("config");
+    std::fs::create_dir_all(&dir).unwrap();
+    std::fs::write(dir.join("config.toml"), "").unwrap();
+    cli(home.path())
+        .args(["config", "check"])
+        .assert()
+        .success();
+    let text = log_text(home.path());
+    assert!(text.contains("config check: valid"), "{text}");
+    assert!(text.contains("INFO"), "{text}");
+}
+
+#[test]
+fn a_failed_config_check_is_logged_as_a_warning() {
+    let home = tempfile::tempdir().unwrap();
+    cli(home.path())
+        .args(["config", "check"])
+        .assert()
+        .failure();
+    let text = log_text(home.path());
+    assert!(text.contains("config check: failed"), "{text}");
+    assert!(text.contains("WARN"), "{text}");
+}
+
+#[test]
+fn version_and_help_do_not_create_log_files() {
+    let home = tempfile::tempdir().unwrap();
+    cli(home.path()).arg("--version").assert().success();
+    assert!(!home.path().join("data").exists());
+}
