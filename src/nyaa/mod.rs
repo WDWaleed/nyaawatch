@@ -1,7 +1,9 @@
 pub mod client;
 pub mod feed;
 pub mod matcher;
+pub mod prefs;
 pub mod query;
+pub mod selector;
 
 use crate::deadline::Deadline;
 use crate::error::Result;
