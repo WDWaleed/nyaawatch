@@ -9,6 +9,7 @@ pub mod error;
 pub mod http;
 pub mod lock;
 pub mod logging;
+pub mod nyaa;
 pub mod paths;
 pub mod providers;
 pub mod store;

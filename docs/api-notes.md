@@ -195,6 +195,15 @@ One airing show, its newest two episodes (about twenty releases from many upload
 - **Both languages appear:** romaji first for `Judas` and `SubsPlease`, English first for `ToonsHub`. A release can carry the other name in parentheses or after a `|`. This is why every title of the show goes into one query (D19) and every title into the matching (D32).
 - **Apostrophes are dropped in some names** (`Returner's` becomes `Returners`), so the title normalisation must delete apostrophes rather than turn them into spaces, or the tokens will not match (M3.4).
 - Tags seen so far: `Dual-Audio`, `Multi-Subs`, `Eng-Subs`, `English-Sub`, `DUAL`, `MULTi`. M3.2 records which spellings the feed searches for.
+### Search terms: what the live checks showed (M3.2)
+
+- **Tags are searched as quoted phrases in an OR group.** Unquoted `dual audio` finds `Dual-Audio` and `Dual Audio` but not `DualAudio`; the quoted phrase `"Dual Audio"` finds almost only the spaced spelling and `"Dual-Audio"` only the hyphenated one; `dualaudio`, `multisub` and `"Multiple Subtitles"` each find only their own spelling. An OR group of the quoted spellings finds all of them in one request: `("Dual-Audio"|"Dual Audio"|"DualAudio")` and `("Multi-Subs"|"Multi Subs"|"MultiSub"|"MultiSubs"|"Multiple Subtitles")`. A bare `DUAL` or `MULTi` token (ToonsHub) is not a tag in D30 and is not searched for. Over the whole site the newest releases carry `Dual-Audio` (most), `Dual Audio`, `DualAudio`, `Multi-Subs` (most), `Multi Subs`, `MultiSub(s)` and `Multiple Subtitle(s)`; `Dual_Audio` was never seen.
+- **Apostrophes are significant inside a phrase and releases use both spellings:** `"Returner's Magic"` found 73 releases, `"Returners Magic"` found 35, `"Returner s Magic"` found none. A title with an apostrophe therefore becomes two phrases, one keeping it and one deleting it.
+- **A leading article breaks an adjacent-phrase search.** `The Returner's Magic Should Be Special` (AniList's English title) found **0** releases, because uploaders write `A Returners Magic Should Be Special` or no article at all; without the article the same query found 75. A leading `The`, `A` or `An` is dropped from every phrase (when two words remain).
+- **Punctuation:** replacing it with spaces is the safest default. Uploaders differ (`Re:Zero`, `Re Zero` and `ReZero` each return a different set, `Judas` writes `ReZero`), and a colon inside a quoted phrase makes the match unreliable (`"Mushoku Tensei: Isekai Ittara Honki Dasu"` returned unrelated releases of the series, the colon-free phrase returned the right 16). A title that an uploader spells with the punctuation deleted is a case for an alias or a `search_query` override.
+- **Stray quotes break a query**, so `"` and `|` are removed from titles, groups and resolutions before they are used.
+- **Length:** a query of 810 characters (13 phrases) was answered normally; no limit was found. The client keeps queries to 700 characters (dropping the last titles) to stay far from any limit.
+- A title with no Latin letter or digit (a native-script title) cannot match a Latin release name and is not searched for.
 ## Consequences for the plan
 
 - D6: confirmed as written; no fallback is needed. Not confirmed: the answer for a private list (see above).
@@ -205,3 +214,4 @@ One airing show, its newest two episodes (about twenty releases from many upload
 - D11: the five trackers above are the default tracker list.
 - Release names vary widely between uploaders (season markers, Roman numerals, both name orders, tags in brackets or parentheses, bare `DUAL`/`MULTi` tokens), so the parser (M3.3) and the selector (M3.4) must handle at least the forms in the table above.
 - The owner's groups (`Judas`, `ToonsHub`) are not trusted uploaders, so `trusted_only` must stay `false` for them.
+- D19 and D30: a title becomes one or two phrases (apostrophe kept and deleted), without a leading article and with punctuation as spaces; a required tag is an OR group of its quoted spellings; the whole query is at most 700 characters.
