@@ -1,0 +1,24 @@
+{
+  "data": {
+    "Media": {
+      "id": 205909,
+      "idMal": 63293,
+      "title": {
+        "romaji": "Hotaru no Yomeiri",
+        "english": "Firefly Wedding",
+        "native": "ホタルの嫁入り"
+      },
+      "synonyms": [
+        "Les Noces des Lucioles",
+        "วิวาห์แห่งหิ่งห้อย"
+      ],
+      "status": "RELEASING",
+      "format": "TV",
+      "episodes": 12,
+      "nextAiringEpisode": {
+        "episode": 11,
+        "airingAt": 1797604200
+      }
+    }
+  }
+}

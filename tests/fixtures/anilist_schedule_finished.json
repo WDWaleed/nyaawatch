@@ -1,0 +1,109 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "currentPage": 1,
+        "lastPage": 1,
+        "hasNextPage": false
+      },
+      "airingSchedules": [
+        {
+          "episode": 24,
+          "airingAt": 1711209900
+        },
+        {
+          "episode": 23,
+          "airingAt": 1710605100
+        },
+        {
+          "episode": 22,
+          "airingAt": 1710000300
+        },
+        {
+          "episode": 21,
+          "airingAt": 1709395500
+        },
+        {
+          "episode": 20,
+          "airingAt": 1708790700
+        },
+        {
+          "episode": 19,
+          "airingAt": 1708185900
+        },
+        {
+          "episode": 18,
+          "airingAt": 1707581100
+        },
+        {
+          "episode": 17,
+          "airingAt": 1706976300
+        },
+        {
+          "episode": 16,
+          "airingAt": 1706371500
+        },
+        {
+          "episode": 15,
+          "airingAt": 1705766700
+        },
+        {
+          "episode": 14,
+          "airingAt": 1705161900
+        },
+        {
+          "episode": 13,
+          "airingAt": 1704557100
+        },
+        {
+          "episode": 12,
+          "airingAt": 1703347500
+        },
+        {
+          "episode": 11,
+          "airingAt": 1702742700
+        },
+        {
+          "episode": 10,
+          "airingAt": 1702137900
+        },
+        {
+          "episode": 9,
+          "airingAt": 1701533100
+        },
+        {
+          "episode": 8,
+          "airingAt": 1700928300
+        },
+        {
+          "episode": 7,
+          "airingAt": 1700323500
+        },
+        {
+          "episode": 6,
+          "airingAt": 1699718700
+        },
+        {
+          "episode": 5,
+          "airingAt": 1699113900
+        },
+        {
+          "episode": 4,
+          "airingAt": 1698509100
+        },
+        {
+          "episode": 1,
+          "airingAt": 1697904300
+        },
+        {
+          "episode": 2,
+          "airingAt": 1697904300
+        },
+        {
+          "episode": 3,
+          "airingAt": 1697904300
+        }
+      ]
+    }
+  }
+}

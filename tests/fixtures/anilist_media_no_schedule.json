@@ -1,0 +1,20 @@
+{
+  "data": {
+    "Media": {
+      "id": 198966,
+      "idMal": 62516,
+      "title": {
+        "romaji": "Dandadan 3rd Season",
+        "english": null,
+        "native": "ダンダダン 第3期"
+      },
+      "synonyms": [
+        "DAN DA DAN Season 3"
+      ],
+      "status": "NOT_YET_RELEASED",
+      "format": "TV",
+      "episodes": null,
+      "nextAiringEpisode": null
+    }
+  }
+}

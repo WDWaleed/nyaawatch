@@ -1,0 +1,61 @@
+{
+  "data": [
+    {
+      "node": {
+        "id": 21,
+        "title": "One Piece",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/anime/1244/138851.webp",
+          "large": "https://cdn.myanimelist.net/images/anime/1244/138851l.webp"
+        },
+        "num_episodes": 0,
+        "status": "currently_airing",
+        "alternative_titles": {
+          "synonyms": [
+            "OP"
+          ],
+          "en": "One Piece",
+          "ja": "ONE PIECE"
+        }
+      },
+      "list_status": {
+        "status": "watching",
+        "score": 0,
+        "num_episodes_watched": 3,
+        "is_rewatching": false,
+        "updated_at": "2026-01-01T00:00:00+00:00",
+        "start_date": "2026"
+      }
+    },
+    {
+      "node": {
+        "id": 61987,
+        "title": "Kusuriya no Hitorigoto 3rd Season",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/anime/1028/160277.jpg",
+          "large": "https://cdn.myanimelist.net/images/anime/1028/160277l.jpg"
+        },
+        "num_episodes": 12,
+        "status": "currently_airing",
+        "alternative_titles": {
+          "synonyms": [
+            "The Pharmacist's Monologue",
+            "Drugstore Soliloquy"
+          ],
+          "en": "The Apothecary Diaries Season 3",
+          "ja": "薬屋のひとりごと 第3期"
+        }
+      },
+      "list_status": {
+        "status": "plan_to_watch",
+        "score": 0,
+        "num_episodes_watched": 0,
+        "is_rewatching": false,
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      }
+    }
+  ],
+  "paging": {
+    "next": "https://api.myanimelist.net/v2/users/example_user/animelist?offset=2&fields=list_status,num_episodes,status,alternative_titles&nsfw=true&limit=2"
+  }
+}

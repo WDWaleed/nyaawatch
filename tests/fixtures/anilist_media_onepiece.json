@@ -1,0 +1,33 @@
+{
+  "data": {
+    "Media": {
+      "id": 21,
+      "idMal": 21,
+      "title": {
+        "romaji": "ONE PIECE",
+        "english": "ONE PIECE",
+        "native": "ONE PIECE"
+      },
+      "synonyms": [
+        "ワンピース",
+        "海贼王",
+        "וואן פיס",
+        "ون بيس",
+        "วันพีซ",
+        "Vua Hải Tặc",
+        "All'arrembaggio!",
+        "Tutti all'arrembaggio!",
+        "Ντρέηκ, το Κυνήγι του Θησαυρού",
+        "OP",
+        "Ван-Пис"
+      ],
+      "status": "RELEASING",
+      "format": "TV",
+      "episodes": null,
+      "nextAiringEpisode": {
+        "episode": 1181,
+        "airingAt": 1798985760
+      }
+    }
+  }
+}

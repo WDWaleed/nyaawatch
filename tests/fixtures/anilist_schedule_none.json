@@ -1,0 +1,12 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "currentPage": 1,
+        "lastPage": 1,
+        "hasNextPage": false
+      },
+      "airingSchedules": []
+    }
+  }
+}

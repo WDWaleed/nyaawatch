@@ -1,0 +1,55 @@
+{
+  "data": [
+    {
+      "node": {
+        "id": 63293,
+        "title": "Hotaru no Yomeiri",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/anime/1172/159893.jpg",
+          "large": "https://cdn.myanimelist.net/images/anime/1172/159893l.jpg"
+        },
+        "num_episodes": 12,
+        "status": "currently_airing",
+        "alternative_titles": {
+          "synonyms": [],
+          "en": "Firefly Wedding",
+          "ja": "ホタルの嫁入り"
+        }
+      },
+      "list_status": {
+        "status": "plan_to_watch",
+        "score": 0,
+        "num_episodes_watched": 0,
+        "is_rewatching": false,
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      }
+    },
+    {
+      "node": {
+        "id": 199,
+        "title": "Sen to Chihiro no Kamikakushi",
+        "main_picture": {
+          "medium": "https://cdn.myanimelist.net/images/anime/6/79597.jpg",
+          "large": "https://cdn.myanimelist.net/images/anime/6/79597l.jpg"
+        },
+        "num_episodes": 1,
+        "status": "finished_airing",
+        "alternative_titles": {
+          "synonyms": [
+            "Sen and Chihiro's Spiriting Away"
+          ],
+          "en": "Spirited Away",
+          "ja": "千と千尋の神隠し"
+        }
+      },
+      "list_status": {
+        "status": "plan_to_watch",
+        "score": 0,
+        "num_episodes_watched": 0,
+        "is_rewatching": false,
+        "updated_at": "2026-01-01T00:00:00+00:00"
+      }
+    }
+  ],
+  "paging": {}
+}

@@ -1,0 +1,34 @@
+{
+  "data": {
+    "Media": {
+      "id": 161645,
+      "idMal": 54492,
+      "title": {
+        "romaji": "Kusuriya no Hitorigoto",
+        "english": "The Apothecary Diaries",
+        "native": "薬屋のひとりごと"
+      },
+      "synonyms": [
+        "Drugstore Soliloquy",
+        "Les Carnets de l'Apothicaire",
+        "Zapiski zielarki",
+        "Diários de uma Apotecária",
+        "Il monologo della Speziale",
+        "Los diarios de la boticaria",
+        "สืบคดีปริศนา หมอยาตำรับโคมแดง",
+        "Записки аптекаря",
+        "Die Tagebücher der Apothekerin",
+        "يوميات الصيدلانيّة",
+        "藥師少女的獨語",
+        "药屋少女的呢喃",
+        "Монолог фармацевта",
+        "약사의 혼잣말",
+        "Dược sư tự sự"
+      ],
+      "status": "FINISHED",
+      "format": "TV",
+      "episodes": 24,
+      "nextAiringEpisode": null
+    }
+  }
+}

@@ -1,0 +1,213 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "currentPage": 1,
+        "lastPage": 100,
+        "hasNextPage": true
+      },
+      "airingSchedules": [
+        {
+          "episode": 1189,
+          "airingAt": 1803824160
+        },
+        {
+          "episode": 1188,
+          "airingAt": 1803219360
+        },
+        {
+          "episode": 1187,
+          "airingAt": 1802614560
+        },
+        {
+          "episode": 1186,
+          "airingAt": 1802009760
+        },
+        {
+          "episode": 1185,
+          "airingAt": 1801404960
+        },
+        {
+          "episode": 1184,
+          "airingAt": 1800800160
+        },
+        {
+          "episode": 1183,
+          "airingAt": 1800195360
+        },
+        {
+          "episode": 1182,
+          "airingAt": 1799590560
+        },
+        {
+          "episode": 1181,
+          "airingAt": 1798985760
+        },
+        {
+          "episode": 1180,
+          "airingAt": 1790518560
+        },
+        {
+          "episode": 1179,
+          "airingAt": 1789913760
+        },
+        {
+          "episode": 1178,
+          "airingAt": 1789308960
+        },
+        {
+          "episode": 1177,
+          "airingAt": 1788704160
+        },
+        {
+          "episode": 1176,
+          "airingAt": 1788099360
+        },
+        {
+          "episode": 1175,
+          "airingAt": 1787494560
+        },
+        {
+          "episode": 1174,
+          "airingAt": 1786889760
+        },
+        {
+          "episode": 1173,
+          "airingAt": 1786284960
+        },
+        {
+          "episode": 1172,
+          "airingAt": 1785680160
+        },
+        {
+          "episode": 1171,
+          "airingAt": 1785075360
+        },
+        {
+          "episode": 1170,
+          "airingAt": 1784470560
+        },
+        {
+          "episode": 1169,
+          "airingAt": 1783865760
+        },
+        {
+          "episode": 1168,
+          "airingAt": 1782656160
+        },
+        {
+          "episode": 1167,
+          "airingAt": 1782051360
+        },
+        {
+          "episode": 1166,
+          "airingAt": 1781446560
+        },
+        {
+          "episode": 1165,
+          "airingAt": 1780841760
+        },
+        {
+          "episode": 1164,
+          "airingAt": 1780236960
+        },
+        {
+          "episode": 1163,
+          "airingAt": 1779632160
+        },
+        {
+          "episode": 1162,
+          "airingAt": 1779027360
+        },
+        {
+          "episode": 1161,
+          "airingAt": 1778422560
+        },
+        {
+          "episode": 1160,
+          "airingAt": 1777817760
+        },
+        {
+          "episode": 1159,
+          "airingAt": 1777212960
+        },
+        {
+          "episode": 1158,
+          "airingAt": 1776608160
+        },
+        {
+          "episode": 1157,
+          "airingAt": 1776003360
+        },
+        {
+          "episode": 1156,
+          "airingAt": 1775398560
+        },
+        {
+          "episode": 1155,
+          "airingAt": 1766931360
+        },
+        {
+          "episode": 1154,
+          "airingAt": 1766326560
+        },
+        {
+          "episode": 1153,
+          "airingAt": 1765721760
+        },
+        {
+          "episode": 1152,
+          "airingAt": 1765116960
+        },
+        {
+          "episode": 1151,
+          "airingAt": 1764512160
+        },
+        {
+          "episode": 1150,
+          "airingAt": 1763302560
+        },
+        {
+          "episode": 1149,
+          "airingAt": 1762697760
+        },
+        {
+          "episode": 1148,
+          "airingAt": 1762092960
+        },
+        {
+          "episode": 1147,
+          "airingAt": 1761488160
+        },
+        {
+          "episode": 1146,
+          "airingAt": 1760883360
+        },
+        {
+          "episode": 1145,
+          "airingAt": 1759068960
+        },
+        {
+          "episode": 1144,
+          "airingAt": 1758464160
+        },
+        {
+          "episode": 1143,
+          "airingAt": 1757859360
+        },
+        {
+          "episode": 1142,
+          "airingAt": 1757254560
+        },
+        {
+          "episode": 1141,
+          "airingAt": 1756044960
+        },
+        {
+          "episode": 1140,
+          "airingAt": 1755440160
+        }
+      ]
+    }
+  }
+}

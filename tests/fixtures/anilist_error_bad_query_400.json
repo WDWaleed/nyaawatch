@@ -1,0 +1,15 @@
+{
+  "errors": [
+    {
+      "message": "Cannot query field \"nope\" on type \"Media\". Did you mean \"type\"?",
+      "status": 400,
+      "locations": [
+        {
+          "line": 1,
+          "column": 22
+        }
+      ]
+    }
+  ],
+  "data": null
+}

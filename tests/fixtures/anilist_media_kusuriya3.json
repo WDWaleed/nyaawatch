@@ -1,0 +1,28 @@
+{
+  "data": {
+    "Media": {
+      "id": 195516,
+      "idMal": 61987,
+      "title": {
+        "romaji": "Kusuriya no Hitorigoto 3rd Season",
+        "english": "The Apothecary Diaries Season 3",
+        "native": "薬屋のひとりごと 第3期"
+      },
+      "synonyms": [
+        "Les Carnets de l'Apothicaire Saison 3",
+        "Die Tagebücher der Apothekerin Season 3",
+        "Diários de uma Apotecária 3ª Temporada",
+        "Монолог фармацевта 3",
+        "Los diarios de la boticaria temporada 3",
+        "สืบคดีปริศนา หมอยาตำรับโคมแดง ซีซั่น 3"
+      ],
+      "status": "RELEASING",
+      "format": "TV",
+      "episodes": 12,
+      "nextAiringEpisode": {
+        "episode": 12,
+        "airingAt": 1797602400
+      }
+    }
+  }
+}

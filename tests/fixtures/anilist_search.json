@@ -1,0 +1,63 @@
+{
+  "data": {
+    "Page": {
+      "media": [
+        {
+          "id": 161645,
+          "idMal": 54492,
+          "title": {
+            "romaji": "Kusuriya no Hitorigoto",
+            "english": "The Apothecary Diaries"
+          },
+          "status": "FINISHED",
+          "format": "TV",
+          "episodes": 24
+        },
+        {
+          "id": 176301,
+          "idMal": 58514,
+          "title": {
+            "romaji": "Kusuriya no Hitorigoto 2nd Season",
+            "english": "The Apothecary Diaries Season 2"
+          },
+          "status": "FINISHED",
+          "format": "TV",
+          "episodes": 24
+        },
+        {
+          "id": 195516,
+          "idMal": 61987,
+          "title": {
+            "romaji": "Kusuriya no Hitorigoto 3rd Season",
+            "english": "The Apothecary Diaries Season 3"
+          },
+          "status": "RELEASING",
+          "format": "TV",
+          "episodes": 12
+        },
+        {
+          "id": 170508,
+          "idMal": 56975,
+          "title": {
+            "romaji": "Maomao no Hitorigoto",
+            "english": null
+          },
+          "status": "FINISHED",
+          "format": "ONA",
+          "episodes": 24
+        },
+        {
+          "id": 200929,
+          "idMal": 62844,
+          "title": {
+            "romaji": "Kusuriya no Hitorigoto: Bouhi no Hihou",
+            "english": "The Apothecary Diaries: The Late Lady’s Treasure"
+          },
+          "status": "FINISHED",
+          "format": "MOVIE",
+          "episodes": 1
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,81 @@
+{
+  "data": {
+    "Page": {
+      "pageInfo": {
+        "currentPage": 2,
+        "lastPage": 2,
+        "hasNextPage": false
+      },
+      "airingSchedules": [
+        {
+          "episode": 1139,
+          "airingAt": 1754835360
+        },
+        {
+          "episode": 1138,
+          "airingAt": 1754230560
+        },
+        {
+          "episode": 1137,
+          "airingAt": 1753625760
+        },
+        {
+          "episode": 1136,
+          "airingAt": 1752416160
+        },
+        {
+          "episode": 1135,
+          "airingAt": 1751811360
+        },
+        {
+          "episode": 1134,
+          "airingAt": 1751206560
+        },
+        {
+          "episode": 1133,
+          "airingAt": 1749996960
+        },
+        {
+          "episode": 1132,
+          "airingAt": 1749392160
+        },
+        {
+          "episode": 1131,
+          "airingAt": 1748787360
+        },
+        {
+          "episode": 1130,
+          "airingAt": 1748182560
+        },
+        {
+          "episode": 1129,
+          "airingAt": 1747577760
+        },
+        {
+          "episode": 1128,
+          "airingAt": 1746368160
+        },
+        {
+          "episode": 1127,
+          "airingAt": 1745763360
+        },
+        {
+          "episode": 1126,
+          "airingAt": 1745158560
+        },
+        {
+          "episode": 1125,
+          "airingAt": 1744553760
+        },
+        {
+          "episode": 1124,
+          "airingAt": 1743948960
+        },
+        {
+          "episode": 1123,
+          "airingAt": 1743854400
+        }
+      ]
+    }
+  }
+}
