@@ -117,8 +117,91 @@ query ($mediaId: Int, $page: Int) {
 
 `Page(perPage: 5) { media(search: $q, type: ANIME, sort: SEARCH_MATCH) { id idMal title { romaji english } status format episodes } }`. A search for "Kusuriya no Hitorigoto" returns the three seasons, a spin-off and a film in match order (`anilist_search.json`); `idMal` can be `null`.
 
+## Nyaa RSS (`https://nyaa.si/?page=rss`)
+
+Observed on 2027-02-14 against the live site; `tests/fixtures/nyaa_rss_sample.xml` is a trimmed real result (10 of 75 items for one airing show) and `tests/fixtures/nyaa_magnet_sample.txt` a real magnet link.
+
+### Query parameters and result size
+
+- `q` search terms, `c=1_2` (Anime, English-translated), `f` filter (`0` none, `2` trusted only; `1` is "no remakes"). `page=rss` selects the feed.
+- **The sort parameters do nothing.** Four variants (`s=seeders&o=desc`, `s=id&o=desc`, `s=seeders&o=asc`, and none) returned byte-identical result lists. The feed is always **newest first** (ids descending), which is the order wanted: the episode that just aired is at the top. D9 therefore sends neither `s` nor `o`.
+- **At most 75 items per response and no pagination.** A broad query is cut at the 75 newest matches, so the newest episode is always inside the window, however many older releases exist.
+- A **group name in `q` narrows the result** (a show query: 75 items without a group, 12 with `Judas`, 45 with `ToonsHub`). A typo returns 0 items: there is no fuzzy matching.
+- `f=2` (trusted only) removed every release of the sample show for the owner's groups: **`Judas` and `ToonsHub` are not trusted uploaders** (`nyaa:trusted` is `No`), whereas `SubsPlease` and `Erai-raws` are (`Yes`). `trusted_only = true` in the config would therefore exclude those groups' releases.
+- The feed also accepts `&magnets`, which turns each item's `<link>` into a magnet link instead of a `.torrent` URL (seen during the plan audit); nyaawatch builds the magnet itself from `infoHash` instead (D11).
+
+### The OR operator (D19)
+
+- `("Tensei shitara Ken deshita"|"Reincarnated as a Sword") 1080p` works: quoted phrases joined by `|`. It returned a mix of releases under either title (the results of the two single-title queries together are about 97 items, so the 75-item window is shared, newest first).
+- Parentheses are **not needed**: `"A"|"B" 1080p` returned exactly the same ids as `("A"|"B") 1080p`, so the OR binds only the two quoted phrases and the resolution is an extra required word. D19 keeps the parentheses for clarity.
+- **Quote every title.** An unquoted `(A B C|D E F)` is not read as two phrases and returns different results.
+- A group word in front, `Judas ("A"|"B") 1080p`, gave the same 12 items as `Judas A 1080p`.
+
+### Items
+
+```xml
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:nyaa="https://nyaa.si/xmlns/nyaa" version="2.0">
+  <channel> <title>…</title> <description>…</description> <link>https://nyaa.si/</link> …
+    <item>
+      <title>[Judas] Tensei shitara Ken deshita (Reincarnated as a Sword) - S02E12 [1080p][HEVC x265 10bit][Eng-Subs] (Weekly)</title>
+      <link>https://nyaa.si/download/2198083.torrent</link>
+      <guid isPermaLink="true">https://nyaa.si/view/2198083</guid>
+      <pubDate>Wed, 16 Dec 2026 15:59:26 -0000</pubDate>
+      <nyaa:seeders>218</nyaa:seeders> <nyaa:leechers>…</nyaa:leechers> <nyaa:downloads>…</nyaa:downloads>
+      <nyaa:infoHash>d6f4a3fb1048eb4c2009f019bae1d8ba53cc8427</nyaa:infoHash>
+      <nyaa:categoryId>1_2</nyaa:categoryId> <nyaa:category>Anime - English-translated</nyaa:category>
+      <nyaa:size>1.3 GiB</nyaa:size> <nyaa:comments>0</nyaa:comments>
+      <nyaa:trusted>No</nyaa:trusted> <nyaa:remake>No</nyaa:remake>
+      <description>…</description>
+    </item>
+```
+
+- Namespace URI `https://nyaa.si/xmlns/nyaa` (prefix `nyaa`). `link` is the `.torrent` download URL (`200`, `application/x-bittorrent`), `guid` is the torrent's page URL, `view` id = the number at its end.
+- `nyaa:infoHash` is **lower-case, 40 hex characters** on every item. `nyaa:size` is text such as `1.3 GiB` or `533.1 MiB` (binary units). `nyaa:trusted` and `nyaa:remake` are `Yes` or `No`. `pubDate` is RFC 2822 with the zone written `-0000`. `description` is HTML (or just `.`) and is not needed.
+- Titles may contain any script and `&amp;`-style entities; the fixture is UTF-8.
+
+### Magnet link and trackers (D11)
+
+Taken from the torrent's own page (`https://nyaa.si/view/2198083`, one `magnet:` link on the page); its `btih` equals the RSS `infoHash`:
+
+```
+magnet:?xt=urn:btih:<infoHash>&dn=<url-encoded title>&tr=<tracker>&tr=<tracker>…
+```
+
+Trackers, in this order (all five are on every magnet seen):
+
+```
+http://nyaa.tracker.wf:7777/announce
+udp://open.stealth.si:80/announce
+udp://tracker.opentrackr.org:1337/announce
+udp://exodus.desync.com:6969/announce
+udp://tracker.torrent.eu.org:451/announce
+```
+
+This list is the default for the magnets nyaawatch builds (`torrent/magnet.rs`, M4.1): `xt` from `infoHash`, `dn` from the title (percent-encoded), one `tr` per tracker. Nyaa's own `.torrent` URL stays the fallback (D11).
+
+### What release titles look like (for the parser, M3.3, and the selector, M3.4)
+
+One airing show, its newest two episodes (about twenty releases from many uploaders):
+
+| Style | Example |
+|---|---|
+| Owner's group 1 | `[Judas] Romaji (English) - S02E12 [1080p][HEVC x265 10bit][Eng-Subs] (Weekly)` (also `[Multi-Subs]`, `[Dual-Audio][Multi-Subs]`, and a `v2` suffix after the tags) |
+| Owner's group 2 | `[ToonsHub] English S02E12 1080p ADN WEB-DL AAC2.0 H.264 (Romaji, Multi-Subs)`; the tags sit inside the trailing parentheses (`Multi-Subs`, `Dual-Audio`, `English-Sub`), and `DUAL` or `MULTi` can also appear as a bare token; several ToonsHub releases of one episode exist (different platforms) |
+| Others | `[SubsPlease] Romaji S2 - 12 (1080p) [hash].mkv`, `[Erai-raws] Romaji II - 12 [1080p …]`, `[Isekai] Romaji Season 2 - 12 (…)`, `[Doomdos] - Romaji - S02E12 […]`, a name with no bracketed group that ends in `-VARYG` |
+| Batch | `[Prejudice-Studio] … S2 [01-12][…]` (a range in square brackets) |
+
+- **Season and episode forms seen:** `S02E12`, `S2 - 12`, `Season 2 - 12`, `II - 12` (a Roman numeral for the season), `- 12`, and `(… 2nd Season, …)` in a parenthesised alias. The episode number is per season in most of them, which matches AniList's separate entries per season.
+- **Both languages appear:** romaji first for `Judas` and `SubsPlease`, English first for `ToonsHub`. A release can carry the other name in parentheses or after a `|`. This is why every title of the show goes into one query (D19) and every title into the matching (D32).
+- **Apostrophes are dropped in some names** (`Returner's` becomes `Returners`), so the title normalisation must delete apostrophes rather than turn them into spaces, or the tokens will not match (M3.4).
+- Tags seen so far: `Dual-Audio`, `Multi-Subs`, `Eng-Subs`, `English-Sub`, `DUAL`, `MULTi`. M3.2 records which spellings the feed searches for.
 ## Consequences for the plan
 
 - D6: confirmed as written; no fallback is needed. Not confirmed: the answer for a private list (see above).
 - D8, M2.2, M2.4: the schedule is read with the top-level `airingSchedules` query, newest first, stopping at the lowest episode needed. The nested list is not used. This adds one lookup request per refresh (the `Media` query for titles, status and next episode) and one or two schedule requests. The client's methods therefore take the lowest episode needed (`min_episode`) as an argument; this is recorded in `docs/decisions.md`.
 - Fixtures: `tests/fixtures/mal_*` and `anilist_*` (24 files). `mal_anime_broadcast.json` is a currently airing show, `mal_anime_no_broadcast.json` a film, `anilist_media_finished.json` and `anilist_schedule_finished.json` a finished show with its whole past schedule, `anilist_media_no_schedule.json` and `anilist_schedule_none.json` an announced show without a schedule, and `anilist_schedule_onepiece_p1.json` / `_p2.json` two pages of a long-running show.
+- D9: confirmed: the sort parameters are ignored, 75 newest items, no pagination.
+- D19: confirmed: one request can carry every title as quoted phrases joined by `|` (parentheses optional); the fallback of one title per attempt is not needed.
+- D11: the five trackers above are the default tracker list.
+- Release names vary widely between uploaders (season markers, Roman numerals, both name orders, tags in brackets or parentheses, bare `DUAL`/`MULTi` tokens), so the parser (M3.3) and the selector (M3.4) must handle at least the forms in the table above.
+- The owner's groups (`Judas`, `ToonsHub`) are not trusted uploaders, so `trusted_only` must stay `false` for them.
