@@ -7,3 +7,6 @@ All notable changes to this project are recorded in this file. The format follow
 ### Added
 
 - Project scaffolding with a command-line binary and a headless tick binary.
+- Configuration file (`config.toml`) with defaults, validation that names the offending field, and the `config path` and `config check` commands.
+- Local state database with schema migrations for shows, episodes and settings.
+- Daily log files in the data folder (14 kept).
